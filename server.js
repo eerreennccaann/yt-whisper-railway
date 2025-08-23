@@ -69,21 +69,28 @@ function decodeXML(s) {
 }
 
 // --- Yeni downloadAudio ---
-async function downloadAudio(videoUrl, outPath) {
+
+async function downloadAudio(videoUrl, outFile) {
   try {
+    const outPath = path.join(TMP_DIR, outFile);
+
     await youtubedl(videoUrl, {
       output: outPath,
       extractAudio: true,
-      audioFormat: 'mp3',
-      audioQuality: 0, // en yüksek kalite
+      audioFormat: "mp3",
+      audioQuality: 0, // best
       noCheckCertificates: true,
       preferFreeFormats: true,
       noWarnings: true,
-      quiet: true
+      quiet: true,
+      userAgent:
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     });
+
     return outPath;
   } catch (err) {
-    throw new Error('Audio download failed: ' + err.message);
+    console.error("[downloadAudio] error:", err);
+    throw new Error("Audio download failed: " + err.message);
   }
 }
 
