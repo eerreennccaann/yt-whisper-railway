@@ -5,7 +5,6 @@
 
 import express from 'express';
 import cors from 'cors';
-import ytdl from 'ytdl-core';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -13,6 +12,7 @@ import { spawn } from 'child_process';
 import fetch from 'node-fetch';
 import FormData from 'form-data';
 import { v4 as uuidv4 } from 'uuid';
+import youtubedl from 'youtube-dl-exec';
 import 'dotenv/config';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -68,17 +68,26 @@ function decodeXML(s) {
     .trim();
 }
 
-function downloadAudio(videoUrl, outPath) {
-  return new Promise((resolve, reject) => {
-    const writeStream = fs.createWriteStream(outPath);
-    ytdl(videoUrl, { filter: 'audioonly', quality: 'highestaudio', dlChunkSize: 1 << 20 })
-      .on('error', reject)
-      .pipe(writeStream)
-      .on('finish', () => resolve(outPath))
-      .on('error', reject);
-  });
+// --- Yeni downloadAudio ---
+async function downloadAudio(videoUrl, outPath) {
+  try {
+    await youtubedl(videoUrl, {
+      output: outPath,
+      extractAudio: true,
+      audioFormat: 'mp3',
+      audioQuality: 0, // en yüksek kalite
+      noCheckCertificates: true,
+      preferFreeFormats: true,
+      noWarnings: true,
+      quiet: true
+    });
+    return outPath;
+  } catch (err) {
+    throw new Error('Audio download failed: ' + err.message);
+  }
 }
 
+// Audio chunking
 function chunkAudioWav(inputPath, outDir, chunkSec = 300) {
   return new Promise((resolve, reject) => {
     if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
@@ -167,16 +176,17 @@ function mergeChunksToSegments(texts, chunkSec) {
   return { text: full.trim(), segments };
 }
 
+// --- Routes ---
 app.get('/health', (req, res) => res.json({ ok: true }));
 
 app.post('/transcribe', async (req, res) => {
   try {
     const { videoUrl, lang = 'tr', chunkSec = 300, concurrency = 3, prompt = '' } = req.body || {};
-    if (!videoUrl || !ytdl.validateURL(videoUrl)) {
+    if (!videoUrl || !/^https?:\/\/(www\.)?youtube\.com\/watch/.test(videoUrl)) {
       return res.status(400).json({ error: 'Geçersiz veya eksik YouTube linki (videoUrl).' });
     }
 
-    const videoId = ytdl.getURLVideoID(videoUrl);
+    const videoId = videoUrl.split('v=')[1].split('&')[0];
 
     // 1) Subtitles first
     const subs = await getSubtitles(videoId, [lang, 'en']);
