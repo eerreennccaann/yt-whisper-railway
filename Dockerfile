@@ -1,13 +1,13 @@
-# Dockerfile for Railway/Render
 FROM node:lts-slim
 
-# Install ffmpeg for audio chunking
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
- && rm -rf /var/lib/apt/lists/*
+# Install ffmpeg + python (needed for youtube-dl-exec)
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg python3 \
+ && rm -rf /var/lib/apt/lists/* \
+ && ln -s /usr/bin/python3 /usr/bin/python
 
 WORKDIR /app
 COPY package*.json ./
-RUN npm install --production
+RUN npm ci --omit=dev
 COPY . .
 
 ENV NODE_ENV=production
