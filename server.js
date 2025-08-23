@@ -12,7 +12,7 @@ import { spawn } from 'child_process';
 import fetch from 'node-fetch';
 import FormData from 'form-data';
 import { v4 as uuidv4 } from 'uuid';
-import youtubedl from 'youtube-dl-exec';
+import youtubedl from 'yt-dlp-exec';
 import 'dotenv/config';
 
 const __filename = fileURLToPath(import.meta.url);
